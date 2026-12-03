@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f6fb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Student Allocation List 2027</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+
+  <style>
+    :root {
+      color-scheme: light;
+      --ios-blue: #3478f6;
+      --bg: #f3f6fb;
+      --card: rgba(255,255,255,.82);
+      --ink: #172033;
+      --muted: #718096;
+      --line: rgba(24,39,75,.09);
+      --radius: 22px;
+      font-family: Inter, "Noto Sans SC", -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: radial-gradient(ellipse at top, #e4edff, transparent 55%), var(--bg);
+    }
+
+    body.dark {
+      color-scheme: dark;
+      --bg: #10141d;
+      --card: rgba(30,37,51,.88);
+      --ink: #edf2fa;
+      --muted: #9ca8bb;
+      --line: rgba(255,255,255,.1);
+      background: radial-gradient(ellipse at top, #1c2940, transparent 55%), var(--bg);
+    }
+
+    body.no-glass *,
+    body.no-glass *::before,
+    body.no-glass *::after {
+      backdrop-filter: none !important;
+      box-shadow: none !important;
+      animation: none !important;
+      transition-duration: 0s !important;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .app {
+      max-width: 980px;
+      margin: auto;
+      padding: 18px 16px 100px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      padding: 12px 0;
+      backdrop-filter: blur(18px);
+    }
+
+    .topline, .actions, .tabs, .modal-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .topline { justify-content: space-between; }
+
+    h1 {
+      font-size: clamp(20px, 5vw, 28px);
+      margin: 4px 0;
+      letter-spacing: -.6px;
+    }
+
+    .count, .tab, .icon-btn {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 9px 13px;
+    }
+
+    .count {
+      color: var(--ios-blue);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .actions { margin-top: 14px; }
+
+    .search {
+      flex: 1;
+      min-width: 0;
+      padding: 13px 15px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: var(--card);
+      outline: none;
+    }
+
+    .tabs {
+      overflow-x: auto;
+      padding: 14px 0;
+      scrollbar-width: none;
+    }
+
+    .tab { white-space: nowrap; }
+
+    .tab.active {
+      background: var(--ios-blue);
+      color: white;
+      border-color: transparent;
+    }
+
+    .list { display: grid; gap: 10px; }
+
+    .student {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      backdrop-filter: blur(18px);
+      text-align: left;
+      color: var(--ink);
+      transition: transform .25s cubic-bezier(.25,1,.5,1);
+    }
+
+    .student:active { transform: scale(.985); }
+
+    .avatar {
+      width: 48px;
+      height: 48px;
+      flex: none;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: 700;
+      background: var(--ios-blue);
+    }
+
+    .student-info { flex: 1; min-width: 0; }
+
+    .student-info strong,
+    .student-info small {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .student-info small {
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .heart {
+      color: #ed5b78;
+      font-size: 22px;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px 12px;
+    }
+
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background: #10182766;
+    }
+
+    .overlay.open { display: block; }
+
+    .sheet {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      max-height: 88vh;
+      overflow: auto;
+      padding: 18px 20px calc(24px + env(safe-area-inset-bottom));
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 26px 26px 0 0;
+      backdrop-filter: blur(24px);
+      animation: rise .35s cubic-bezier(.25,1,.5,1);
+    }
+
+    .grabber {
+      width: 38px;
+      height: 5px;
+      border-radius: 5px;
+      background: var(--muted);
+      opacity: .4;
+      margin: 0 auto 18px;
+    }
+
+    .modal-head { justify-content: space-between; }
+
+    .close {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 24px;
+    }
+
+    .detail {
+      text-align: center;
+      padding: 16px 0 6px;
+    }
+
+    .detail .avatar {
+      width: 84px;
+      height: 84px;
+      font-size: 28px;
+      margin: auto;
+    }
+
+    .detail h2 { margin-bottom: 5px; }
+    .detail p { color: var(--muted); }
+
+    .login-form {
+      display: grid;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .login-form input {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .primary, .secondary {
+      border-radius: 13px;
+      padding: 12px 16px;
+    }
+
+    .primary {
+      border: 0;
+      color: #fff;
+      background: var(--ios-blue);
+      font-weight: 600;
+    }
+
+    .secondary {
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: transparent;
+    }
+
+    .notice {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    @keyframes rise {
+      from { transform: translateY(35px); opacity: .6; }
+      to { transform: none; opacity: 1; }
+    }
+
+    @media (min-width: 768px) {
+      .app { padding-top: 28px; }
+      .list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+      .sheet {
+        width: min(520px, 92vw);
+        inset: 50% auto auto 50%;
+        bottom: auto;
+        transform: translate(-50%,-50%);
+        border-radius: 24px;
+        animation: none;
+      }
+
+      .grabber { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <header>
+      <div class="topline">
+        <div>
+          <h1>Student Allocation List 2027</h1>
+          <span class="notice" id="accountLabel">
+            Guest mode · Favorites stored on this device
+          </span>
+        </div>
+        <span class="count" id="count">0 students</span>
+      </div>
+
+      <div class="actions">
+        <input
+          id="search"
+          class="search"
+          type="search"
+          placeholder="Search name, Chinese name, or ID…"
+          autocomplete="off"
+          aria-label="Search students"
+        >
+        <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode">
+          <span class="material-icons-round">dark_mode</span>
+        </button>
+        <button class="icon-btn" id="loginBtn" aria-label="Sign in">
+          <span class="material-icons-round">account_circle</span>
+        </button>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs" aria-label="Classes"></nav>
+    <section class="list" id="list" aria-live="polite"></section>
+  </main>
+
+  <div class="overlay" id="detailOverlay" role="dialog" aria-modal="true">
+    <section class="sheet">
+      <div class="grabber"></div>
+      <div class="modal-head">
+        <strong>Student details</strong>
+        <button class="close" data-close="detailOverlay" aria-label="Close">×</button>
+      </div>
+      <div class="detail" id="detailContent"></div>
+    </section>
+  </div>
+
+  <div class="overlay" id="loginOverlay" role="dialog" aria-modal="true">
+    <section class="sheet">
+      <div class="grabber"></div>
+      <div class="modal-head">
+        <strong>Sign in</strong>
+        <button class="close" data-close="loginOverlay" aria-label="Close">×</button>
+      </div>
+
+      <form class="login-form" id="loginForm">
+        <input id="email" type="email" placeholder="Email" autocomplete="email" required>
+        <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+        <button class="primary" type="submit">Sign in</button>
+        <button class="secondary" type="button" id="signupBtn">Create account</button>
+        <button class="secondary" type="button" id="guestBtn">Continue as Guest</button>
+        <p class="notice" id="authError" role="status"></p>
+      </form>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword
+    } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      onSnapshot,
+      setDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBWJKOvRPEYiuMp7jY6FSjSoGygFBZo2Qg",
+      authDomain: "testosterone-462f1.firebaseapp.com",
+      projectId: "testosterone-462f1",
+      storageBucket: "testosterone-462f1.firebasestorage.app",
+      messagingSenderId: "398049688844",
+      appId: "1:398049688844:web:b1a08e9c97d5fdfbc09d29"
+    };
+
+    // UI identification only. Firestore admin permissions must use trusted rules/claims.
+    const ADMIN_EMAIL = "admin@example.com";
+
+    const firebaseApp = initializeApp(firebaseConfig);
+    const auth = getAuth(firebaseApp);
+    const db = getFirestore(firebaseApp);
+
+    const $ = selector => document.querySelector(selector);
+
+    const state = {
+      user: null,
+      isAdmin: false,
+      students: [],
+      classNames: ["All Classes"],
+      selectedClass: "All Classes",
+      search: "",
+      favorites: new Set(),
+      dataUnsub: null
+    };
+
+    const localFavoritesKey = "allocation2027:favorites";
+
+    try {
+      state.favorites = new Set(
+        JSON.parse(localStorage.getItem(localFavoritesKey) || "[]").map(String)
+      );
+
+      if (localStorage.getItem("allocation2027:dark") === "1") {
+        document.body.classList.add("dark");
+      }
+    } catch {
+      state.favorites = new Set();
+    }
+
+    function saveLocalFavorites() {
+      localStorage.setItem(
+        localFavoritesKey,
+        JSON.stringify([...state.favorites])
+      );
+    }
+
+    function openOverlay(id) {
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeOverlay(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    document.querySelectorAll("[data-close]").forEach(button => {
+      button.addEventListener("click", () => {
+        closeOverlay(button.dataset.close);
+      });
+    });
+
+    document.querySelectorAll(".overlay").forEach(overlay => {
+      overlay.addEventListener("click", event => {
+        if (event.target === overlay) closeOverlay(overlay.id);
+      });
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        document.querySelectorAll(".overlay.open").forEach(overlay => {
+          closeOverlay(overlay.id);
+        });
+      }
+    });
+
+    document.querySelectorAll(".sheet").forEach(sheet => {
+      let startY = 0;
+
+      sheet.addEventListener("touchstart", event => {
+        startY = event.touches[0].clientY;
+      }, { passive: true });
+
+      sheet.addEventListener("touchend", event => {
+        const distance = event.changedTouches[0].clientY - startY;
+        if (distance > 110 && window.innerWidth < 768) {
+          const overlay = sheet.closest(".overlay");
+          if (overlay) closeOverlay(overlay.id);
+        }
+      }, { passive: true });
+    });
+
+    function renderTabs() {
+      const tabs = $("#tabs");
+      tabs.replaceChildren();
+
+      state.classNames.forEach(name => {
+        const button = document.createElement("button");
+        button.className = "tab" + (state.selectedClass === name ? " active" : "");
+        button.textContent = name;
+
+        button.addEventListener("click", () => {
+          state.selectedClass = name;
+          renderTabs();
+          renderStudents();
+        });
+
+        tabs.append(button);
+      });
+    }
+
+    function renderStudents() {
+      const query = state.search.trim().toLocaleLowerCase();
+
+      const visibleStudents = state.students.filter(student => {
+        const matchesClass =
+          state.selectedClass === "All Classes" ||
+          student.newClass === state.selectedClass;
+
+        const searchableText = [
+          student.name,
+          student.cn,
+          student.id
+        ].filter(Boolean).join(" ").toLocaleLowerCase();
+
+        return matchesClass && (!query || searchableText.includes(query));
+      });
+
+      $("#count").textContent =
+        `${visibleStudents.length} student${visibleStudents.length === 1 ? "" : "s"}`;
+
+      const list = $("#list");
+      list.replaceChildren();
+
+      if (!visibleStudents.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = state.students.length
+          ? "No matching students."
+          : "No student data has been added yet.";
+        list.append(empty);
+        return;
+      }
+
+      visibleStudents.forEach(student => {
+        const studentId = String(student.id ?? "");
+        const card = document.createElement("button");
+        card.className = "student";
+        card.type = "button";
+
+        const avatar = document.createElement("span");
+        avatar.className = "avatar";
+        avatar.textContent = (student.name || "?").trim().slice(0, 1).toUpperCase();
+
+        const info = document.createElement("span");
+        info.className = "student-info";
+
+        const name = document.createElement("strong");
+        name.textContent = student.name || "Unnamed student";
+
+        const meta = document.createElement("small");
+        meta.textContent = [
+          student.newClass,
+          studentId,
+          student.cn
+        ].filter(Boolean).join(" · ");
+
+        info.append(name, meta);
+
+        const heart = document.createElement("span");
+        heart.className = "material-icons-round heart";
+        heart.textContent = state.favorites.has(studentId)
+          ? "favorite"
+          : "favorite_border";
+        heart.setAttribute("aria-label", state.favorites.has(studentId)
+          ? "Remove favorite"
+          : "Add favorite");
+
+        heart.addEventListener("click", async event => {
+          event.stopPropagation();
+
+          if (state.favorites.has(studentId)) {
+            state.favorites.delete(studentId);
+          } else {
+            state.favorites.add(studentId);
+          }
+
+          saveLocalFavorites();
+
+          if (state.user) {
+            try {
+              await setDoc(doc(db, "users", state.user.uid), {
+                favorites: [...state.favorites],
+                updatedAt: serverTimestamp()
+              }, { merge: true });
+            } catch (error) {
+              console.error("Could not save favorites:", error);
+            }
+          }
+
+          renderStudents();
+        });
+
+        card.append(avatar, info, heart);
+        card.addEventListener("click", () => showStudent(student));
+        list.append(card);
+      });
+    }
+
+    function showStudent(student) {
+      const root = $("#detailContent");
+      root.replaceChildren();
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar";
+      avatar.textContent = (student.name || "?").trim().slice(0, 1).toUpperCase();
+
+      const title = document.createElement("h2");
+      title.textContent = student.name || "Unnamed student";
+
+      const detailRows = [
+        ["Current class", student.newClass],
+        ["Previous class", student.oldClass],
+        ["Previous 2025 class", student.oldClass2025],
+        ["Chinese name", student.cn],
+        ["Student ID", student.id],
+        ["Primary school", student.sch]
+      ];
+
+      const details = document.createElement("p");
+      details.textContent = detailRows
+        .filter(([, value]) => value)
+        .map(([label, value]) => `${label}: ${value}`)
+        .join("\n");
+      details.style.whiteSpace = "pre-line";
+
+      root.append(avatar, title, details);
+      openOverlay("detailOverlay");
+    }
+
+    $("#search").addEventListener("input", event => {
+      state.search = event.target.value;
+      renderStudents();
+    });
+
+    $("#themeBtn").addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+
+      localStorage.setItem(
+        "allocation2027:dark",
+        document.body.classList.contains("dark") ? "1" : "0"
+      );
+    });
+
+    $("#loginBtn").addEventListener("click", () => {
+      openOverlay("loginOverlay");
+    });
+
+    $("#guestBtn").addEventListener("click", () => {
+      closeOverlay("loginOverlay");
+    });
+
+    $("#loginForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      $("#authError").textContent = "";
+
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          $("#email").value.trim(),
+          $("#password").value
+        );
+        closeOverlay("loginOverlay");
+      } catch (error) {
+        $("#authError").textContent = error.message;
+      }
+    });
+
+    $("#signupBtn").addEventListener("click", async () => {
+      $("#authError").textContent = "";
+
+      try {
+        await createUserWithEmailAndPassword(
+          auth,
+          $("#email").value.trim(),
+          $("#password").value
+        );
+        closeOverlay("loginOverlay");
+      } catch (error) {
+        $("#authError").textContent = error.message;
+      }
+    });
+
+    onAuthStateChanged(auth, async user => {
+      state.user = user;
+      state.isAdmin = Boolean(
+        user && user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+      );
+
+      $("#accountLabel").textContent = user
+        ? user.email
+        : "Guest mode · Favorites stored on this device";
+
+      if (state.dataUnsub) {
+        state.dataUnsub();
+        state.dataUnsub = null;
+      }
+
+      if (user) {
+        try {
+          const userSnapshot = await getDoc(doc(db, "users", user.uid));
+
+          if (userSnapshot.exists()) {
+            const savedFavorites = userSnapshot.data().favorites;
+            if (Array.isArray(savedFavorites)) {
+              state.favorites = new Set(savedFavorites.map(String));
+              saveLocalFavorites();
+            }
+          }
+        } catch (error) {
+          console.error("Could not load user settings:", error);
+        }
+      }
+
+      // Expected Firestore document: appData/schoolInfo
+      // Example data: { students: [{ id, name, cn, newClass }], classes: ["3 Biru"] }
+      state.dataUnsub = onSnapshot(
+        doc(db, "appData", "schoolInfo"),
+        snapshot => {
+          if (!snapshot.exists()) {
+            state.students = [];
+            state.classNames = ["All Classes"];
+            renderTabs();
+            renderStudents();
+            return;
+          }
+
+          const data = snapshot.data();
+          state.students = Array.isArray(data.students) ? data.students : [];
+
+          const detectedClasses = [
+            ...new Set(
+              state.students
+                .map(student => student.newClass)
+                .filter(Boolean)
+            )
+          ].sort();
+
+          const configuredClasses = Array.isArray(data.classes)
+            ? data.classes
+            : detectedClasses;
+
+          state.classNames = ["All Classes", ...configuredClasses];
+
+          if (!state.classNames.includes(state.selectedClass)) {
+            state.selectedClass = "All Classes";
+          }
+
+          renderTabs();
+          renderStudents();
+        },
+        error => {
+          console.error("Firestore listener error:", error);
+          $("#list").innerHTML =
+            '<p class="empty">Could not load the directory. Check your sign-in and Firestore rules.</p>';
+        }
+      );
+    });
+
+    renderTabs();
+    renderStudents();
+  </script>
+</body>
+</html>
